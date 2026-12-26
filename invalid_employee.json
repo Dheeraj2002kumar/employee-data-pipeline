@@ -1,0 +1,65 @@
+[
+    {
+        "record": {
+            "id": 6,
+            "name": "Harriette Siemens",
+            "department": "Research and Development",
+            "salary": 142429
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 8,
+            "name": "Hoyt Stutte",
+            "department": "Research and Development",
+            "salary": 87029
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 79,
+            "name": "Carlee Jery",
+            "department": "Marketing",
+            "salary": 64573
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 105,
+            "name": "Debi Bonnor",
+            "department": "Support",
+            "salary": 97141
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 148,
+            "name": "Bernardina Sneesbie",
+            "department": "Support",
+            "salary": 117283
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 18,
+            "name": "Ferrell Lavell",
+            "department": "Engineering",
+            "salary": 83167
+        },
+        "reason": "Duplicate employee ID"
+    },
+    {
+        "record": {
+            "id": 208,
+            "name": "Rosie Dudley",
+            "department": "Accounting",
+            "salary": 64919
+        },
+        "reason": "Duplicate employee ID"
+    }
+]
