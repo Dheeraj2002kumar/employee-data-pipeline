@@ -1,11 +1,43 @@
+
 import json
+import logging
 
+# Configure application logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+
+# 1. Load employee data
 def load_employees(filename):
-    with open(filename, "r") as file:
-        return json.load(file)
 
-# validae employee data
+    try:
+        with open(filename, "r", encoding="utf-8") as file:
+            employees = json.load(file)
+
+        if not isinstance(employees, list):
+            raise ValueError("Input JSON must contain a list of employees")
+
+        logger.info("Loaded %d employee records", len(employees))
+        return employees
+
+    except FileNotFoundError:
+        logger.error("Input file not found: %s", filename)
+        raise
+
+    except json.JSONDecodeError:
+        logger.error("Invalid JSON format in %s", filename)
+        raise
+
+
+# 2. Validate employee data
 def validate_employee(employee):
+
+    if not isinstance(employee, dict):
+        raise ValueError("Employee record must be a dictionary")
 
     required_fields = ["id", "name", "department", "salary"]
 
@@ -13,26 +45,48 @@ def validate_employee(employee):
         if field not in employee:
             raise ValueError(f"Missing field: {field}")
 
-        if employee["id"] is None or not isinstance(employee["id"], int):
-            raise ValueError("Employee ID must be an integer")
+    employee_id = employee["id"]
 
-        if not isinstance(employee["name"], str) or not employee["name"].strip():
-            raise ValueError("Employee name is missing")
+    if isinstance(employee_id, bool) or not isinstance(employee_id, int):
+        raise ValueError("Employee ID must be an integer")
 
-        if not isinstance(employee["department"], str) or not employee["department"].strip():
-            raise ValueError("Department is missing")
+    if employee_id <= 0:
+        raise ValueError("Employee ID must be positive")
 
-        if employee["salary"] is None or employee["salary"] == "":
-            raise ValueError("Salary is missing")
+    name = employee["name"]
 
-        salary = int(employee["salary"])
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Employee name is missing")
 
-        if salary < 0:
-            raise ValueError("Salary cannot be negative")
+    department = employee["department"]
+
+    if not isinstance(department, str) or not department.strip():
+        raise ValueError("Department is missing")
+
+    salary = employee["salary"]
+
+    if isinstance(salary, (bool, float)) or salary is None:
+        raise ValueError("Salary must be a whole number")
+
+    if isinstance(salary, str):
+        if not salary.strip().isdigit():
+            raise ValueError("Salary must contain whole-number digits")
+
+        salary = int(salary)
+
+    elif isinstance(salary, int):
+        pass
+
+    else:
+        raise ValueError("Invalid salary type")
+
+    if salary < 0:
+        raise ValueError("Salary cannot be negative")
 
 
-# Clean employee data
+# 3. Clean employee data
 def clean_employee(employee):
+
     return {
         "id": employee["id"],
         "name": employee["name"].strip().title(),
@@ -40,12 +94,15 @@ def clean_employee(employee):
         "salary": int(employee["salary"])
     }
 
-# Process employee records
+
+# 4. Process employee records
 def process_employees(employees):
+
     valid_records = []
     invalid_records = []
+    duplicate_records = []
+
     seen_ids = set()
-    duplicate_count = 0
 
     for employee in employees:
 
@@ -54,10 +111,10 @@ def process_employees(employees):
 
             employee_id = employee["id"]
 
+            # Duplicate detection
             if employee_id in seen_ids:
-                duplicate_count += 1
 
-                invalid_records.append({
+                duplicate_records.append({
                     "record": employee,
                     "reason": "Duplicate employee ID"
                 })
@@ -76,41 +133,56 @@ def process_employees(employees):
                 "reason": str(error)
             })
 
-    return valid_records, invalid_records, duplicate_count
+    logger.info(
+        "Processing completed: valid=%d invalid=%d duplicates=%d",
+        len(valid_records),
+        len(invalid_records),
+        len(duplicate_records)
+    )
+
+    return valid_records, invalid_records, duplicate_records
 
 
-# save JSON output
+# 5. Save JSON output
 def save_json(filename, data):
 
-    with open(filename, "w") as file:
-        json.dump(data, file, indent=4)
+    with open(filename, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
+
+    logger.info("Output saved: %s", filename)
 
 
+# 6. Main application
 def main():
 
-    employees = load_employees("employee.json")
+    try:
+        employees = load_employees("employee.json")
 
-    valid, invalid, duplicates = process_employees(employees)
+        valid, invalid, duplicates = process_employees(employees)
 
-    report = {
-        "total_records": len(employees),
-        "valid_records": len(valid),
-        "invalid": len(invalid),
-        "duplicate_records": duplicates
-    }
+        report = {
+            "total_records": len(employees),
+            "valid_records": len(valid),
+            "invalid_records": len(invalid),
+            "duplicate_records": len(duplicates),
+            "rejected_records": len(invalid) + len(duplicates)
+        }
 
-    save_json("valid_employees.json", valid)
-    save_json("invalid_employee.json", invalid)
-    save_json("pipline_report.json", report)
+        save_json("valid_employees.json", valid)
+        save_json("invalid_employees.json", invalid)
+        save_json("duplicate_employees.json", duplicates)
+        save_json("pipeline_report.json", report)
 
-    print("\n========== Employee Data Pipeline ==============")
+        print("\n========== EMPLOYEE DATA PIPELINE ==========")
 
-    print("Total Records:", len(employees))
-    print("Valid Records:", len(valid))
-    print("Invalid Records:", len(invalid))
-    print("Duplicate Records:", duplicates)
+        for key, value in report.items():
+            print(f"{key.replace('_', ' ').title()}: {value}")
 
-    print("\nPipeline execution completed successfully!")
+        print("\nPipeline processing completed.")
+
+    except (FileNotFoundError, json.JSONDecodeError, ValueError) as error:
+        logger.error("Pipeline execution failed: %s", error)
+
 
 if __name__ == "__main__":
     main()
